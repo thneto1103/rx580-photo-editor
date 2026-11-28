@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Local editor</title>
+  <link rel="stylesheet" href="/web/styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"></span>
+      <div>
+        <p class="eyebrow">On this computer</p>
+        <h1>Local editor</h1>
+      </div>
+    </div>
+    <p id="status" class="status">Checking the GPU…</p>
+    <div class="top-actions">
+      <button id="profile" type="button" class="ghost" data-tour="profile" aria-pressed="false">Profile: open</button>
+      <button id="open-tutorial" type="button" class="copper">Tutorial</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <aside class="tools" data-tour="tools">
+      <p class="section-label">Mask</p>
+      <button type="button" id="tool-brush" class="tool is-on" aria-pressed="true">Brush</button>
+      <button type="button" id="tool-erase" class="tool" aria-pressed="false">Eraser</button>
+      <label class="slider">Brush size <output id="brush-out">36</output>
+        <input id="brush" type="range" min="8" max="120" value="36">
+      </label>
+      <button type="button" id="mask-grow">Grow</button>
+      <button type="button" id="mask-shrink">Shrink</button>
+      <button type="button" id="mask-invert">Invert</button>
+      <button type="button" id="mask-clear">Clear</button>
+      <button type="button" id="undo">Undo</button>
+      <p class="hint">White paint is the only area a scene or body edit may change. B brush, E eraser, Ctrl+Z undo.</p>
+    </aside>
+
+    <section class="stage">
+      <div class="stage-bar">
+        <button type="button" id="open-photo" class="copper" data-tour="open">Open photo</button>
+        <button type="button" id="load-sample">Load sample</button>
+        <button type="button" id="open-reference" data-tour="reference">Face reference</button>
+        <span id="file-name" class="file-name">No photo yet</span>
+        <label class="compare-label" data-tour="compare">Compare
+          <input id="compare" type="range" min="0" max="100" value="100">
+        </label>
+      </div>
+      <div id="viewport">
+        <div id="stack">
+          <p id="empty" class="empty">Open a photo, paint the part to change, then run one operation.</p>
+          <img id="base" alt="">
+          <canvas id="mask"></canvas>
+          <img id="result" alt="">
+        </div>
+      </div>
+      <input id="photo-file" type="file" accept="image/*" hidden>
+      <input id="reference-file" type="file" accept="image/*" hidden>
+    </section>
+
+    <aside class="inspector">
+      <p class="section-label">Operation</p>
+      <div class="ops" data-tour="ops" role="radiogroup" aria-label="Operation">
+        <button type="button" class="op is-on" data-op="scene" role="radio" aria-checked="true">Scene<span>Replace the painted room or background</span></button>
+        <button type="button" class="op" data-op="body" role="radio" aria-checked="false">Body<span>Change the painted region, keep the pose</span></button>
+        <button type="button" class="op" data-op="face" role="radio" aria-checked="false">Face<span>Copy a reference face, then match the light</span></button>
+        <button type="button" class="op" data-op="photo" role="radio" aria-checked="false">Photographic<span>Push an AI still toward a real photo</span></button>
+        <button type="button" class="op" data-op="upscale" role="radio" aria-checked="false">Upscale<span>Double the size after the picture looks right</span></button>
+      </div>
+
+      <label class="field" data-tour="prompt">What should appear
+        <textarea id="prompt" rows="4" placeholder="the same person, a sunlit kitchen, photograph, natural light"></textarea>
+      </label>
+      <label class="field">Keep out
+        <textarea id="negative" rows="3"></textarea>
+      </label>
+
+      <div class="grid" data-tour="settings">
+        <label>Strength <output id="strength-out">0.85</output>
+          <input id="strength" type="range" min="0.05" max="1" step="0.05" value="0.85">
+        </label>
+        <label>CFG <output id="cfg-out">5</output>
+          <input id="cfg" type="range" min="1" max="12" step="0.5" value="5">
+        </label>
+        <label>Steps <output id="steps-out">28</output>
+          <input id="steps" type="range" min="8" max="40" step="1" value="28">
+        </label>
+        <label>Seed
+          <input id="seed" type="number" min="0" value="0">
+        </label>
+        <label>Hold the structure
+          <select id="control">
+            <option value="off">Off</option>
+            <option value="canny" selected>Canny outline</option>
+            <option value="depth">Depth</option>
+          </select>
+        </label>
+        <label>Control strength <output id="control-out">0.60</output>
+          <input id="control-strength" type="range" min="0" max="1" step="0.05" value="0.6">
+        </label>
+        <label>Face reference strength <output id="face-out">0.60</output>
+          <input id="face-strength" type="range" min="0" max="1" step="0.05" value="0.6">
+        </label>
+      </div>
+
+      <fieldset data-tour="lora">
+        <legend>Person LoRA</legend>
+        <label>File name in models/loras
+          <input id="lora-path" type="text" placeholder="ohwx.safetensors">
+        </label>
+        <label>Trigger word
+          <input id="lora-trigger" type="text" placeholder="ohwx" maxlength="32">
+        </label>
+        <label>LoRA strength <output id="lora-out">0.80</output>
+          <input id="lora-strength" type="range" min="0" max="1.5" step="0.05" value="0.8">
+        </label>
+      </fieldset>
+
+      <p id="summary" class="summary"></p>
+      <button id="run" type="button" class="run" data-tour="run">Run edit</button>
+      <p id="job-error" class="error" hidden></p>
+      <pre id="command" class="command" hidden></pre>
+
+      <details data-tour="dataset">
+        <summary>Caption a person set</summary>
+        <p class="hint">15–20 photos of one adult. Write only clothes, place, light, and pose. The face stays out of the line.</p>
+        <label>Trigger
+          <input id="trigger" type="text" value="ohwx" maxlength="32">
+        </label>
+        <div id="rows"></div>
+        <button type="button" id="add-row">Add photo note</button>
+        <button type="button" id="save-set">Save caption folder</button>
+        <p id="set-result" class="hint"></p>
+      </details>
+    </aside>
+  </div>
+
+  <footer class="history" data-tour="history">
+    <p class="section-label">Recent</p>
+    <div id="history"></div>
+  </footer>
+
+  <div id="tutorial" class="tutorial" hidden>
+    <div class="tutorial-card" role="dialog" aria-labelledby="tour-title">
+      <p class="eyebrow" id="tour-step">Step 1</p>
+      <h2 id="tour-title"></h2>
+      <p id="tour-body"></p>
+      <div class="tutorial-actions">
+        <button type="button" id="tour-back" class="ghost">Back</button>
+        <button type="button" id="tour-next" class="copper">Next</button>
+      </div>
+    </div>
+  </div>
+  <script src="/web/app.js"></script>
+</body>
+</html>

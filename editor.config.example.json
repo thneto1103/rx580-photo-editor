@@ -1,0 +1,16 @@
+{
+  "sd_cli": "sd-cli",
+  "model": "models/realistic-vision.safetensors",
+  "inpaint_model": "models/realistic-vision-inpaint.safetensors",
+  "vae": "models/vae-ft-mse-840000.safetensors",
+  "ip_adapter": "models/ip-adapter-plus_sd15.safetensors",
+  "clip_vision": "models/clip-vision-h.safetensors",
+  "control_canny": "models/control_canny_sd15.safetensors",
+  "control_depth": "models/control_depth_sd15.safetensors",
+  "lora_dir": "models/loras",
+  "facefusion": "facefusion.py",
+  "inswapper": "",
+  "upscayl": "upscayl-bin",
+  "listen": "127.0.0.1",
+  "port": 8765
+}
